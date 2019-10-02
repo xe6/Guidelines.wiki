@@ -1,0 +1,1 @@
+<a href="https://github.com/Assstarte/Guidelines/wiki/Vue-PT.2">PT.2</a>

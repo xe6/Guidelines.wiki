@@ -1,3 +1,3 @@
 **Programming Languages**
 
-* [Rust](https://www.rust-lang.org/) 
+* [Rust](https://github.com/xe6/Guidelines/wiki/Rust-lang-features-passthrough)

@@ -246,5 +246,392 @@ if let Some(3) = some_u8_value {
 
 ------------
 
+## Errors
 
+There are two types of errors:
+
+- panic
+- result errors
+
+Panic:
+
+```rust
+panic!("Program encountered unrecoverable error");
+```
+
+Result:
+
+```rust
+use std::fs::File;
+use std::io::ErrorKind;
+
+fn main() {
+    let f = File::open("hello.txt");
+
+    // Typical use-case would be handling result with a match statement.
+
+    let f = match f {
+        Ok(file) => file,
+        Err(error) => match error.kind() {
+            ErrorKind::NotFound => match File::create("hello.txt") {
+                Ok(fc) => fc,
+                Err(e) => panic!("Problem creating the file: {:?}", e),
+            },
+            other_error => panic!("Problem opening the file: {:?}", other_error),
+        },
+    };
+}
+
+```
+
+> Usually a more concise way of handling these errors would be to use closures instead of nested **match** expressions. **Result** enum provides useful built-in methods for working with it. A more experienced Rust programmer would have written this code this way:
+
+```rust
+use std::fs::File;
+use std::io::ErrorKind;
+
+fn main() {
+    let f = File::open("hello.txt").unwrap_or_else(|error| {
+        if error.kind() == ErrorKind::NotFound {
+            File::create("hello.txt").unwrap_or_else(|error| {
+                panic!("Problem creating the file: {:?}", error);
+            })
+        } else {
+            panic!("Problem opening the file: {:?}", error);
+        }
+    });
+}
+```
+
+**.expect() method**
+You can use ```result.expect()``` to define panic message in case of ```Err```
+
+```rust
+let f = File::open("hello.txt").expect("Failed to open hello.txt");
+```
+
+**Result as a function return type**
+It is good practice to return a value of Result type in functions which may fail (when we can predict possible errors).
+
+```rust
+fn read_username_from_file() -> Result<String, io::Error> {
+  // func body
+}
+```
+
+**Propagating errors shortcut**
+Operator ```?``` is a shortcut to propagate Result values (errors or ok's) further. You can even chain methods together after ```?``` operator.
+
+```rust
+#![allow(unused_variables)]
+fn main() {
+use std::io;
+use std::io::Read;
+use std::fs::File;
+
+fn read_username_from_file() -> Result<String, io::Error> {
+    let mut s = String::new();
+
+    File::open("hello.txt")?.read_to_string(&mut s)?;
+
+    Ok(s)
+}
+}
+```
+
+------------------
+
+## Generics
+**Function example**
+
+```rust
+fn largest(list: &[i32]) -> i32 {
+  let mut largest = list[0];
+  
+  for &item in list.iter() {
+    if item > largest {
+      largest = item;
+    }
+  }
+  
+  largest
+}
+```
+
+> Function abolve can only be used with **i32** data types. Let's create a generic function which will find largest item in any array of any type.
+
+```rust
+fn largest<T>(list: &[T]) -> T {
+  // code
+}
+```
+
+**Using generics in structs**
+
+```rust
+struct Point<T, U> {
+  x: T,
+  y: U,
+}
+
+let integer_and_float = Point { x: 5, y: 4.0 };
+```
+
+**In method definitions**
+
+```rust
+impl<T> Point<T> {
+  fn x(&self) -> &T {
+    &self.x
+  }
+}
+```
+
+**Generic type parameters in a struct definition aren't always the same as those you use in that struct's method signatures.**
+
+```rust
+struct Point<T, U> {
+  x: T,
+  y: U,
+}
+
+impl<T, U> Point<T,U> {
+  fn mixup<V, W>(self, other: Point<V, W>) -> Point<T, W> {
+    Point {
+      x: self.x,
+      y: other.y,
+    }
+  }
+}
+```
+
+## Traits
+Trait - interface in other languages though with some differences.
+
+Trait definitions are a way to group method signatures together to define a set of behaviors necessary to accomplish some purpose.
+
+**Trait definition**
+
+```rust
+pub trait Summary {
+  fn summarize(&self) -> String;
+}
+```
+
+> Each type implementing this trait must provide its own custom behavior for the body of the method. The compiler will enforce that any type that has the Summary trait will have the method ```summzrize``` defined with this signature exactly.
+
+**Implementing a trait**
+
+```rust
+impl Summary for NewsArticle {
+  fn summarize(&self) -> String {
+    format!("{}, by {} ({})", self.headline, self.author, self.location)
+  }
+}
+```
+
+**Default trait implementation when we do nto specify implementation explicitly on our own**
+
+```rust
+pub trait Summary {
+  fn summarize(&self) -> String {
+    String::from("(Read more...)")
+  }
+}
+```
+
+> To use default implementation instead of defining custom one - use empty impl block
+
+```rust
+impl Summary for NewsArticle {}
+```
+
+**Traits as parameters**
+
+```rust
+pub fn notify(item: impl Summary) {
+  println!("Breaking news! {}", item.summarize());
+}
+```
+
+Parameter ```item``` must implement trait ```Summary```
+
+Example above is just syntax sugar and is recommended for most easy cases.
+
+The equivalent example in its full form:
+
+```rust
+pub fn notify<T: Summary>(item: T) {
+  println!("Breaking news! {}", item.summarize());
+}
+```
+
+**Specifying multiple trait bounds with ```+``` syntax**
+
+It is also possible to specify more than one trait bound.
+
+```rust
+pub fn notify(item: impl Summary + Display) {
+  // code
+}
+pub fn notify<T: Summary + Display>(item: T) {
+  // code
+}
+```
+
+Both above examples are equivalent. 
+
+Parameter ```item``` **must** implement both ```Display``` and ```Summary```.
+
+**where clause**
+To specify different traits relations in function parameters there is an alternate ```where``` syntax.
+
+> Default
+```rust
+fn some_function<T: Display + Clone, U: Clone + Debug>(t: T, u: U) -> i32 {
+  // code
+}
+```
+> Where
+```rust
+fn some_function<T, U>(t: T, u: U) -> i32
+  where T: Display + Clone,
+        U: Clone + Debug
+{
+  // code
+}
+```
+
+Note that both examples above are equivalent.
+
+**Returning type that implements traits**
+
+```rust
+fn returns_summarizable() -> impl Summary {}
+```
+
+--------------------
+
+## Lifetime annotation syntax
+
+```rust
+&i32        // a reference
+&'a i32     // a reference with an explicit lifetime
+&'a mut i32 // a mutable reference with an explicit lifetime
+```
+
+**In functions**
+
+```rust
+fn longest<'a>(x: &'a str, y: &'a str) -> &'a str {
+  if x.len() > y.len() {
+    x
+  } else {
+    y
+  }
+}
+```
+
+> The longest function definition specifying that all the references in the signature must have the same lifetime 'a
+
+
+**References, traits and lifetimes altogether**
+
+```rust
+
+#![allow(unused_variables)]
+fn main() {
+use std::fmt::Display;
+
+fn longest_with_an_announcement<'a, T>(x: &'a str, y: &'a str, ann: T) -> &'a str
+    where T: Display
+{
+    println!("Announcement! {}", ann);
+    if x.len() > y.len() {
+        x
+    } else {
+        y
+    }
+}
+}
+```
+
+------------------
+
+## Testing
+
+**Creating test functions**
+
+```rust
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn exploration() {
+        assert_eq!(2 + 2, 4);
+    }
+
+    #[test]
+    fn another() {
+        panic!("Make this test fail");
+    }
+}
+```
+
+**Assertion with useful message for failure cases**
+
+```rust
+#[test]
+fn greeting_contains_name() {
+    let result = greeting("Carol");
+    assert!(
+        result.contains("Carol"),
+        "Greeting did not contain name, value was `{}`", result
+    );
+}
+```
+
+**Negative tests**
+
+```rust
+#[test]
+#[should_panic]
+fn greater_than_100() {
+      Guess::new(200);
+}
+
+// With descriptive failure (non-panic) message
+#[should_panic(expected = "Guess value must be less than or equal to 100")]
+fn greater_than_100() {
+    Guess::new(200);
+}
+```
+
+**Using Result<T, E> instead of panics**
+
+```rust
+
+#![allow(unused_variables)]
+fn main() {
+  #[cfg(test)]
+  mod tests {
+      #[test]
+      fn it_works() -> Result<(), String> {
+          if 2 + 2 == 4 {
+              Ok(())
+          } else {
+              Err(String::from("two plus two does not equal four"))
+          }
+      }
+  }
+}
+```
+
+> To see ```println!``` statements inside tests run test execution with ```$ cargo test -- --nocapture```
+
+> Run single test: ```$ cargo test test_function_name```
+
+> The convention is to create a module named tests in each file to contain the test functions and to annotate the module with cfg(test).
+
+
+### PASTE FROM PART FROM WNDW BSTNT HERE (TO BE COMPLETED)
 

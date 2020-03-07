@@ -633,5 +633,121 @@ fn main() {
 > The convention is to create a module named tests in each file to contain the test functions and to annotate the module with cfg(test).
 
 
-### PASTE FROM PART FROM WNDW BSTNT HERE (TO BE COMPLETED)
+## Vectors
+
+**Create a vector**
+
+```rust
+let mut my_vector = Vec::new();
+my_vector.push(1);
+let my_vector_2 = vec![1, 2, 3, 4, 5];
+```
+
+**Iterating over a vector**
+
+```rust
+let v = vec![100, 32, 57];
+for i in &v {
+    println!("{}", i);
+}
+
+let mut v = vec![100, 32, 57];
+for i in &mut v {
+    *i += 50;
+}
+
+```
+
+**Usage with enum**
+
+```rust
+enum SpreadsheetCell {
+    Int(i32),
+    Float(f64),
+    Text(String),
+}
+
+let row = vec![
+    SpreadsheetCell::Int(3),
+    SpreadsheetCell::Text(String::from("blue")),
+    SpreadsheetCell::Float(10.12),
+];
+```
+
+----------------
+
+## String
+
+**Creating a String**
+
+```rust
+let mut s1 = String::new();
+let data = "initial contents";
+let s2 = data.to_string();
+let s3 = "initial contents".to_string();
+let s4 = String::from("initial contents");
+```
+
+**Modifying String**
+
+```rust
+let mut s = String::from("foo");
+s.push_str("bar"); // append string
+s.push('l'); // append character
+```
+
+**Concatenating Strings**
+```rust
+let s1 = String::from("tic");
+let s2 = String::from("tac");
+let s3 = String::from("toe");
+
+let s = format!("{}-{}-{}", s1, s2, s3); // "tic-tac-toe"
+```
+
+**Accessing string by indexes**
+```rust
+let string = "Здравствуйте"; // each char 2 bytes
+let first_char = string[0..2];
+
+// Iterate through string ea character
+for c in string.chars() {
+    println!("{}", c);
+}
+```
+
+------------------
+
+## Hash Map
+```HashMap<K, V>```
+
+```rust
+use std::collections::HashMap;
+
+let mut scores = HashMap::new();
+
+scores.insert(String::from("Blue"), 10);
+scores.insert(String::from("Yellow"), 50);
+```
+
+- Initialize from vectors
+
+```rust
+use std::collections::HashMap;
+
+let teams = vec![String::from("Blue"), String::from("Yellow")];
+let initial_scrores = vec![10, 50];
+
+let scores: HashMap<_, _> = teams.iter().zip(initial_scores.iter()).collect();
+
+let blue_score = scores.get("Blue".to_string());
+```
+
+- Iterate
+
+```rust
+for (key, value) in &scores {
+    println!("{}: {}", key, value);
+}
+```
 

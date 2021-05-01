@@ -4,6 +4,17 @@
 ssh {user}@{host}
 ```
 
+#### Download from server via SCP
+`scp -P 22 -r user@0.0.0.0:/home/user/Projects/my-server-project .`
+
+Where: 
+- -P is custom port (not necessary)
+- user - SSH username
+- 0.0.0.0 - SSH host
+- . - Directory to download to
+
+
+
 #### Move files to the server
 ```bash
 rsync -av . root@0.0.0.0:~/website.com
